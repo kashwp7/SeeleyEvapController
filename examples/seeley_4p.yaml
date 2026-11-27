@@ -1,6 +1,6 @@
 esphome:
-  name: seeley-4p-controller
-  friendly_name: Seeley 4P Air Con
+  name: seeley-controller
+  friendly_name: Seeley Evaporative Cooler Controller
 
 esp32:
   board: esp32-c6-devkitc-1
@@ -10,9 +10,13 @@ esp32:
     type: esp-idf
 
 external_components:
-  - source:
-      type: local
-      path: components
+  source:
+    type: git
+    url: https://github.com/kashwp7/SeeleyEvapController
+    ref: main
+    path: components
+  components: [ seeley_4p ]
+  refresh: 0s
 
 logger:
   level: DEBUG
@@ -20,7 +24,7 @@ logger:
 
 api:
   encryption:
-    key: !secret api_encryption_key
+    key: !secret seeley_encryption_key
   actions:
     - action: send_raw_frame
       variables:
@@ -38,10 +42,10 @@ ota:
     password: !secret ota_password
 
 wifi:
-  ssid: !secret wifi_ssid_iot
-  password: !secret wifi_password_iot
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
   ap:
-    ssid: "Seeley-4P-Fallback"
+    ssid: "Seeley-Con-Fallback"
     password: !secret ap_password
 
 captive_portal:
@@ -59,10 +63,10 @@ uart:
 seeley_4p:
   id: seeley_bus
   uart_id: ac_uart
-  # Set to e.g. 1000ms if your AC unit requires periodic keepalive frames
-  tx_interval: 0ms
+  # Set 1000ms, unit requires periodic keepalive frames
+  tx_interval: 1000ms
   rx_sync: true
-  default_mode: COOL
+  default_mode: VENT
   default_speed: 5
 
 fan:

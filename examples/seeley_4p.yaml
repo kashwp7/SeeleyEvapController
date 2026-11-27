@@ -1,0 +1,84 @@
+esphome:
+  name: seeley-4p-controller
+  friendly_name: Seeley 4P Air Con
+
+esp32:
+  board: esp32-c6-devkitc-1
+  variant: esp32c6
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+logger:
+  level: DEBUG
+  hardware_uart: USB_SERIAL_JTAG
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  actions:
+    - action: send_raw_frame
+      variables:
+        byte1: int
+        byte2: int
+      then:
+        - lambda: |-
+            id(seeley_bus).send_raw_frame(
+              static_cast<uint8_t>(byte1 & 0xFF),
+              static_cast<uint8_t>(byte2 & 0xFF)
+            );
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid_iot
+  password: !secret wifi_password_iot
+  ap:
+    ssid: "Seeley-4P-Fallback"
+    password: !secret ap_password
+
+captive_portal:
+
+# 300 baud 8N1 UART bus matching UART_Bridge/src/main.cpp (ESP32-C6 UART1 pins)
+uart:
+  - id: ac_uart
+    tx_pin: GPIO20
+    rx_pin: GPIO19
+    baud_rate: 300
+    data_bits: 8
+    parity: NONE
+    stop_bits: 1
+
+seeley_4p:
+  id: seeley_bus
+  uart_id: ac_uart
+  # Set to e.g. 1000ms if your AC unit requires periodic keepalive frames
+  tx_interval: 0ms
+  rx_sync: true
+  default_mode: COOL
+  default_speed: 5
+
+fan:
+  - platform: seeley_4p
+    seeley_4p_id: seeley_bus
+    name: "Air Con Fan"
+    id: ac_fan
+
+select:
+  - platform: seeley_4p
+    seeley_4p_id: seeley_bus
+    name: "Air Con Mode"
+    id: ac_mode
+
+text_sensor:
+  - platform: seeley_4p
+    seeley_4p_id: seeley_bus
+    name: "Air Con Last Frame"
+    id: ac_last_frame
